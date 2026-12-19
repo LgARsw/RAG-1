@@ -107,6 +107,7 @@ def answer(question : str, llm : ChatGoogleGenerativeAI):
 
 @tool
 def search_base(question : str):
+    """Ищет дополнительный контекст о проекта исходя из вопроса."""
     return get_context(question)
 
 def main():
@@ -122,7 +123,15 @@ def main():
         return
 
 
+    if "agent" in sys.argv:
+        agent  = create_agent(
+            model = llm,
+            tools = [search_base],
+            system_prompt=SYSTEM_PROMPT + \
+                          "\nПеред ответом пользователю о проекте найди дополнительную инфу через search_base"
 
+
+        )
 
     while True:
         question = input("Введите вопрос: ")
@@ -132,9 +141,11 @@ def main():
                 print(content)
                 print("---------------------")
         if "agent" in sys.argv:
-            agent  = create_agent(
-                tools = [search_base]
-            )
+            result = agent.invoke({"messages" : [
+                {"role" : "user", "content" : question},
+            ]})
+            print(result)
+            print(result["messages"][-1].text)
         else:
             response = answer(question, llm)
             print(response)
